@@ -8,15 +8,10 @@ import os
 import sqlite3
 from flask import (
     Flask,
-    flash,
-    redirect,
     render_template,
     jsonify,
-    Response,
-    send_file,
-    url_for,
 )
-from peewee import SqliteDatabase, DoesNotExist, OperationalError
+from peewee import SqliteDatabase, DoesNotExist, OperationalError, DataError
 from werkzeug.exceptions import NotFound, InternalServerError
 
 # from crossword_hints.controllers import (
@@ -79,7 +74,15 @@ def custom_error_handler(e):
 @application.errorhandler(DoesNotExist)
 def handle_database_error(error):
     """
-    Handle database error
+    Handle 409 error
+    """
+    return (render_template("errors/409.html", errmsg=error), 409)
+
+
+@application.errorhandler(DataError)
+def handle_db_data_error(error):
+    """
+    Handle missing record error
     """
     return (render_template("errors/409.html", errmsg=error), 409)
 

@@ -9,8 +9,8 @@ from flask import request, flash, redirect, render_template
 from flask_login import login_required, current_user
 from crossword_hints import application
 from crossword_hints.models.crossword_hints import (
-    crossword_setters,
-    setter_types,
+    CrosswordSetters,
+    SetterTypes,
     database,
 )
 from crossword_hints.views.crossword_hints import (
@@ -20,8 +20,6 @@ from crossword_hints.views.crossword_hints import (
     get_setter_types,
 )
 from jur_oauth2_login.models.users import Users
-from jur_oauth2_login.controllers.login import load_user
-# from crossword_hints.views.crossword_hints import *
 
 
 @application.route("/crossword-setters/", methods=["GET"], defaults={"page": 1})
@@ -31,20 +29,20 @@ def crossword_setters_index(page):
     Index listing of known setters
     """
     # count = crossword_setters.select(fn.COUNT(crossword_setters.rowid)).scalar()
-    count = crossword_setters.select().count(database=database)
+    count = CrosswordSetters.select().count(database=database)
     offset = (int(page) - 1) * application.config["PER_PAGE"]
     rs = (
-        crossword_setters.select(
-            crossword_setters.rowid,
-            crossword_setters.name,
-            crossword_setters.description,
-            setter_types.name.alias("setter_type_name"),
+        CrosswordSetters.select(
+            CrosswordSetters.rowid,
+            CrosswordSetters.name,
+            CrosswordSetters.description,
+            SetterTypes.name.alias("setter_type_name"),
         )
-        .join(setter_types)
-        .where(crossword_setters.setter_type == setter_types.rowid)
+        .join(SetterTypes)
+        .where(CrosswordSetters.setter_type == SetterTypes.rowid)
         .limit(application.config["PER_PAGE"])
         .offset(offset)
-        .order_by(fn.Lower(crossword_setters.name))
+        .order_by(fn.Lower(CrosswordSetters.name))
     )
     if not rs and page != 1:
         return (
@@ -69,18 +67,18 @@ def crossword_setters_show(csid):
     # join across the tables but Peewee makes a complete mess of it by using get() which doesn't
     # seem to recognise aliases or joins.
     rs = (
-        crossword_setters.select(
-            crossword_setters.rowid,
-            crossword_setters.name,
-            crossword_setters.description,
-            setter_types.name.alias("setter_type_name"),
+        CrosswordSetters.select(
+            CrosswordSetters.rowid,
+            CrosswordSetters.name,
+            CrosswordSetters.description,
+            SetterTypes.name.alias("setter_type_name"),
         )
         .join(
-            setter_types,
+            SetterTypes,
             JOIN.INNER,
-            on=(crossword_setters.setter_type == setter_types.rowid),
+            on=(CrosswordSetters.setter_type == SetterTypes.rowid),
         )
-        .where(crossword_setters.rowid == csid)
+        .where(CrosswordSetters.rowid == csid)
         .tuples()
     )
     for rid, sname, descrip, stname in rs:
@@ -118,7 +116,7 @@ def crossword_setters_new():
             r=request,
             sbmt=request.form["submit"],
         )
-    cs = crossword_setters(
+    cs = CrosswordSetters(
         name=fdata["name"],
         setter_type_id=fdata["setter_type_id"],
         description=fdata["description"],
@@ -141,11 +139,11 @@ def crossword_setters_edit(csid):
     """
     if request.method == "GET":
         try:
-            rs = crossword_setters.get(crossword_setters.rowid == csid)
+            rs = CrosswordSetters.get(CrosswordSetters.rowid == csid)
         except DoesNotExist:
             flash(f"Cannot find crossword setter record for id, {csid}.")
             return redirect("/crossword-setters")
-        rs = crossword_setters.get(crossword_setters.rowid == csid)
+        rs = CrosswordSetters.get(CrosswordSetters.rowid == csid)
         return render_template(
             "crossword-setters/edit.html",
             setter=rs,
@@ -162,7 +160,7 @@ def crossword_setters_edit(csid):
             r=request,
             sbmt=request.form["submit"],
         )
-    cs = crossword_setters(
+    cs = CrosswordSetters(
         rowid=csid,
         name=fdata["name"],
         setter_type_id=fdata["setter_type_id"],
@@ -186,7 +184,7 @@ def crossword_setters_delete(csid):
     Delete an existing setter
     """
     try:
-        rs = crossword_setters.get(crossword_setters.rowid == csid)
+        rs = CrosswordSetters.get(CrosswordSetters.rowid == csid)
     except DoesNotExist:
         flash(f"Cannot find crossword setter record for id, {csid}.")
         return redirect("/crossword-setters/")

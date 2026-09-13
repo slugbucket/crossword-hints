@@ -8,12 +8,9 @@ from peewee import fn, DoesNotExist
 from flask import request, flash, redirect, render_template, jsonify
 from flask_login import login_required, current_user
 from crossword_hints import application, logger
-from crossword_hints.models.crossword_hints import solution_types, database
+from crossword_hints.models.crossword_hints import SolutionTypes, database
 from crossword_hints.views.crossword_hints import add_log, Pagination, sanitize_input
 from jur_oauth2_login.models.users import Users
-from jur_oauth2_login.controllers.login import load_user
-# from crossword_hints.views.crossword_hints import *
-
 
 @application.route("/solution-types/", methods=["GET"], defaults={"page": 1})
 @application.route("/solution-types/page/<int:page>")
@@ -21,23 +18,23 @@ def solution_types_index(page):
     """
     Solution types index
     """
-    # count = solution_types.select(fn.COUNT(solution_types.rowid)).scalar()
-    count = solution_types.select().count(database=database)
+    count = SolutionTypes.select().count(database=database)
     offset = (int(page) - 1) * application.config["PER_PAGE"]
     rs = (
-        solution_types.select()
+        SolutionTypes.select()
         .limit(application.config["PER_PAGE"])
         .offset(offset)
-        .order_by(fn.Lower(solution_types.name))
+        .order_by(fn.Lower(SolutionTypes.name))
     )
     if not rs and page != 1:
-        return (
-            render_template(
-                "errors/409.html",
-                errmsg="Requested page out of bounds",
-            ),
-            409,
-        )
+        raise DoesNotExist(f"Requested results page, {page}, is out of bounds")
+        # return (
+        #     render_template(
+        #         "errors/409.html",
+        #         errmsg="Requested page out of bounds",
+        #     ),
+        #     409,
+        # )
     logger.debug(
         "solution_types_index: page=%s, count=%s, offset=%s", page, count, offset
     )
@@ -54,7 +51,7 @@ def solution_types_index_ajax():
     """
     Route for direct rendering of the solution-types table in response to an AJAX request
     """
-    rs = solution_types.select().order_by(fn.Lower(solution_types.name))
+    rs = SolutionTypes.select().order_by(fn.Lower(SolutionTypes.name))
     return render_template("solution-types/_index.ajax.html", stypes=rs.dicts())
 
 
@@ -63,7 +60,7 @@ def solution_types_index_json():
     """
     Solution types JSON route for AJAX requests
     """
-    rs = solution_types.select().order_by(fn.Lower(solution_types.name)).dicts()
+    rs = SolutionTypes.select().order_by(fn.Lower(SolutionTypes.name)).dicts()
     if not rs:
         return jsonify({"result": "error"})
     res = []
@@ -77,7 +74,7 @@ def solution_types_show(stid):
     """
     Render a template of the detail of a spefic solution type
     """
-    rs = solution_types.get(solution_types.rowid == stid)
+    rs = SolutionTypes.get(SolutionTypes.rowid == stid)
     return render_template("solution-types/show.html", stype=rs, r=request)
 
 
@@ -107,7 +104,7 @@ def solution_types_new():
             r=request,
             sbmt=request.form["submit"],
         )
-    st = solution_types(name=fdata["name"], description=fdata["description"])
+    st = SolutionTypes(name=fdata["name"], description=fdata["description"])
     st.save()
     log = f"name: {fdata['name']}\ndescription: {fdata['description']}"
     add_log(Users.get_name(current_user), "insert", "solution_types", st.rowid, log)
@@ -122,7 +119,7 @@ def solution_types_edit(stid):
     Display a form to edit the details of an existing solution type
     """
     try:
-        stype = solution_types.get(solution_types.rowid == stid)
+        stype = SolutionTypes.get(SolutionTypes.rowid == stid)
     except DoesNotExist:
         flash(f"Cannot find solution type record for id, {stid}.")
         return redirect("/solution-types")
@@ -142,7 +139,7 @@ def solution_types_edit(stid):
             r=request,
             sbmt=request.form["submit"],
         )
-    st = solution_types(
+    st = SolutionTypes(
         rowid=stid,
         name=fdata["name"],
         description=fdata["description"],
@@ -162,7 +159,7 @@ def solution_types_delete(stid):
     Delete an existing solution type
     """
     try:
-        rs = solution_types.get(solution_types.rowid == stid)
+        rs = SolutionTypes.get(SolutionTypes.rowid == stid)
     except DoesNotExist:
         flash(f"Cannot find solution type record for id, {stid}.")
         return redirect("/solution-types")

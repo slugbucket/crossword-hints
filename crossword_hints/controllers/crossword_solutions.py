@@ -38,12 +38,7 @@ def crossword_solution_index(page):
     else:  # "solutions_page" in session
         if re.match(r"^.*/crossword-solutions.*", request.referrer):
             session["solutions_page"] = page
-            # print(f"Came from other solutions page, update the session['solutions_page'] to {page}")
-        #else:  # useful for debugging, but not needed in production
-        #    pass
-        #    print(f"clicked on solutions link, page = {page} with session['solutions_page'] = {session['solutions_page']}. Do nothing.")
     page_num = session["solutions_page"]
-
     term = ""
     # JUR: This can most likely be removed as it is not used anywhere.
     # qtrm = "%"
@@ -55,53 +50,52 @@ def crossword_solution_index(page):
     else:
         if request.args.get("q"):
             term = request.args.get("q")
-            # qtrm = "%" + term + "%"
-
     rs = (
-        crossword_hints.models.crossword_hints.crossword_setters.select(
-            crossword_hints.models.crossword_hints.crossword_solutions.rowid.alias(
+        crossword_hints.models.crossword_hints.CrosswordSetters.select(
+            crossword_hints.models.crossword_hints.CrosswordSolutions.rowid.alias(
                 "csid"
             ),
-            crossword_hints.models.crossword_hints.crossword_solutions.solution,
-            crossword_hints.models.crossword_hints.crossword_solutions.clue,
-            crossword_hints.models.crossword_hints.solution_types.name.alias("soltype"),
-            crossword_hints.models.crossword_hints.crossword_setters.name.alias(
+            crossword_hints.models.crossword_hints.CrosswordSolutions.solution,
+            crossword_hints.models.crossword_hints.CrosswordSolutions.clue,
+            crossword_hints.models.crossword_hints.SolutionTypes.name.alias("soltype"),
+            crossword_hints.models.crossword_hints.CrosswordSetters.name.alias(
                 "setter"
             ),
         )
         .join(
-            crossword_hints.models.crossword_hints.crossword_solutions,
+            crossword_hints.models.crossword_hints.CrosswordSolutions,
             JOIN.INNER,
             on=(
-                crossword_hints.models.crossword_hints.crossword_setters.rowid
-                == crossword_hints.models.crossword_hints.crossword_solutions.crossword_setter
+                crossword_hints.models.crossword_hints.CrosswordSetters.rowid
+                == crossword_hints.models.crossword_hints.CrosswordSolutions.crossword_setter
             ),
         )
         .join(
-            crossword_hints.models.crossword_hints.solution_types,
+            crossword_hints.models.crossword_hints.SolutionTypes,
             JOIN.INNER,
             on=(
-                crossword_hints.models.crossword_hints.crossword_solutions.solution_type
-                == crossword_hints.models.crossword_hints.solution_types.rowid
+                crossword_hints.models.crossword_hints.CrosswordSolutions.solution_type
+                == crossword_hints.models.crossword_hints.SolutionTypes.rowid
             ),
         )
         .where(
-            crossword_hints.models.crossword_hints.crossword_solutions.solution.contains(
+            crossword_hints.models.crossword_hints.CrosswordSolutions.solution.contains(
                 term
             )
-            | crossword_hints.models.crossword_hints.crossword_setters.name.contains(
+            | crossword_hints.models.crossword_hints.CrosswordSetters.name.contains(
                 term
             )
-            | crossword_hints.models.crossword_hints.solution_types.name.contains(term)
+            | crossword_hints.models.crossword_hints.SolutionTypes.name.contains(term)
         )
         .order_by(
             fn.Lower(
-                crossword_hints.models.crossword_hints.crossword_solutions.solution
+                crossword_hints.models.crossword_hints.CrosswordSolutions.solution
             )
         )
         .dicts()
     )
-    count = len(rs)
+    count = rs.count()
+
     # offset = (page_num - 1) * application.config["PER_PAGE"]
     # Display a 409 not found page for out of bounds request, but no error for emmpty result set
     try:
@@ -127,40 +121,40 @@ def crossword_solutions_show(csid):
     Display an existing solution
     """
     rs = (
-        crossword_hints.models.crossword_hints.crossword_setters.select(
-            crossword_hints.models.crossword_hints.crossword_solutions.rowid.alias(
+        crossword_hints.models.crossword_hints.CrosswordSetters.select(
+            crossword_hints.models.crossword_hints.CrosswordSolutions.rowid.alias(
                 "csid"
             ),
-            crossword_hints.models.crossword_hints.crossword_solutions.solution,
-            crossword_hints.models.crossword_hints.crossword_solutions.clue,
-            crossword_hints.models.crossword_hints.crossword_solutions.solution_hint.alias(
+            crossword_hints.models.crossword_hints.CrosswordSolutions.solution,
+            crossword_hints.models.crossword_hints.CrosswordSolutions.clue,
+            crossword_hints.models.crossword_hints.CrosswordSolutions.solution_hint.alias(
                 "hint"
             ),
-            crossword_hints.models.crossword_hints.solution_types.name.alias("soltype"),
-            crossword_hints.models.crossword_hints.crossword_setters.name.alias(
+            crossword_hints.models.crossword_hints.SolutionTypes.name.alias("soltype"),
+            crossword_hints.models.crossword_hints.CrosswordSetters.name.alias(
                 "setter"
             ),
         )
         .join(
-            crossword_hints.models.crossword_hints.crossword_solutions,
+            crossword_hints.models.crossword_hints.CrosswordSolutions,
             JOIN.INNER,
             on=(
-                crossword_hints.models.crossword_hints.crossword_setters.rowid
-                == crossword_hints.models.crossword_hints.crossword_solutions.crossword_setter
+                crossword_hints.models.crossword_hints.CrosswordSetters.rowid
+                == crossword_hints.models.crossword_hints.CrosswordSolutions.crossword_setter
             ),
         )
         .join(
-            crossword_hints.models.crossword_hints.solution_types,
+            crossword_hints.models.crossword_hints.SolutionTypes,
             JOIN.INNER,
             on=(
-                crossword_hints.models.crossword_hints.crossword_solutions.solution_type
-                == crossword_hints.models.crossword_hints.solution_types.rowid
+                crossword_hints.models.crossword_hints.CrosswordSolutions.solution_type
+                == crossword_hints.models.crossword_hints.SolutionTypes.rowid
             ),
         )
-        .where(crossword_hints.models.crossword_hints.crossword_solutions.rowid == csid)
+        .where(crossword_hints.models.crossword_hints.CrosswordSolutions.rowid == csid)
         .order_by(
             fn.Lower(
-                crossword_hints.models.crossword_hints.crossword_solutions.solution
+                crossword_hints.models.crossword_hints.CrosswordSolutions.solution
             )
         )
         .tuples()
@@ -211,7 +205,7 @@ def crossword_solutions_new():
             r=request,
             sbmt=request.form["submit"],
         )
-    cs = crossword_hints.models.crossword_hints.crossword_solutions(
+    cs = crossword_hints.models.crossword_hints.CrosswordSolutions(
         crossword_setter_id=fdata["crossword_setter_id"],
         clue=fdata["clue"],
         solution=fdata["solution"],
@@ -244,8 +238,8 @@ def crossword_solutions_edit(csid):
     """
     if request.method == "GET":
         try:
-            rs = crossword_hints.models.crossword_hints.crossword_solutions.get(
-                crossword_hints.models.crossword_hints.crossword_solutions.rowid == csid
+            rs = crossword_hints.models.crossword_hints.CrosswordSolutions.get(
+                crossword_hints.models.crossword_hints.CrosswordSolutions.rowid == csid
             )
         except DoesNotExist:
             flash(f"Cannot find crossword solution record for id, {csid}.")
@@ -269,7 +263,7 @@ def crossword_solutions_edit(csid):
             r=request,
             sbmt=request.form["submit"],
         )
-    cs = crossword_hints.models.crossword_hints.crossword_solutions(
+    cs = crossword_hints.models.crossword_hints.CrosswordSolutions(
         rowid=csid,
         crossword_setter_id=fdata["crossword_setter_id"],
         clue=fdata["clue"],
@@ -298,8 +292,8 @@ def crossword_solutions_delete(csid):
     Delete an existing solution
     """
     try:
-        rs = crossword_hints.models.crossword_hints.crossword_solutions.get(
-            crossword_hints.models.crossword_hints.crossword_solutions.rowid == csid
+        rs = crossword_hints.models.crossword_hints.CrosswordSolutions.get(
+            crossword_hints.models.crossword_hints.CrosswordSolutions.rowid == csid
         )
     except DoesNotExist:
         flash(f"Cannot find solution record for id, {csid}.")

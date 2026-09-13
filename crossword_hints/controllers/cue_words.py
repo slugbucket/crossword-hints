@@ -5,6 +5,7 @@ Crossword clue indicators
 
 import json
 from flask import (
+    flash,
     request,
     redirect,
     Response,
@@ -12,10 +13,7 @@ from flask import (
 )
 from flask_login import login_required
 from crossword_hints import application
-from crossword_hints.models.crossword_hints import cue_words
-
-from jur_oauth2_login.models.users import Users
-from jur_oauth2_login.controllers.login import load_user
+from crossword_hints.models.crossword_hints import CueWords
 from crossword_hints.views.crossword_hints import sanitize_input
 
 
@@ -35,8 +33,8 @@ def crossword_cue_search():
             400,
         )
     rs = (
-        cue_words.select(cue_words.cue_word)
-        .where(cue_words.cue_word.contains(request.args["cue"]))
+        CueWords.select(CueWords.cue_word)
+        .where(CueWords.cue_word.contains(request.args["cue"]))
         .distinct()
     )
     ary = []
@@ -64,6 +62,6 @@ def crossword_cue_new():
         return render_template(
             "cue-words/new.html", cue=fdata, r=request, sbmt=request.form["submit"]
         )
-    cw = cue_words(cue_word=fdata["cue_word"], meaning=fdata["meaning"])
+    cw = CueWords(cue_word=fdata["cue_word"], meaning=fdata["meaning"])
     cw.save()
     return redirect("/crossword-hints")

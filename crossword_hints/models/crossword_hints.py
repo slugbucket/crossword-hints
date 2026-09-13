@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
+# pylint: disable=too-few-public-methods
 """
 Crossword hints database model
+We ignire the pylint warning about too few public methods because
+these are database models and don't need to have any public methods.
 """
 
 from datetime import datetime
@@ -33,13 +36,13 @@ def init_db():
     """
     database.create_tables(
         [
-            setter_types,
-            crossword_setters,
-            solution_types,
-            crossword_solutions,
-            activity_logs,
-            cue_words,
-            users,
+            SetterTypes,
+            CrosswordSetters,
+            SolutionTypes,
+            CrosswordSolutions,
+            ActivityLogs,
+            CueWords,
+            Users,
         ]
     )
 
@@ -55,18 +58,24 @@ class BaseModel(Model):
         A base model that will use our Sqlite database.
         Appears to be incompatible with Flask TestCase
         """
-
         database = database
-
+        legacy_table_names = False
         def __str__(self):
             return f"{self.__class__.__name__}"
+        def __init__(self, db, ltn=False):
+            super().__init__(db)
+            self.legacy_table_names = ltn
 
 
-class activity_logs(BaseModel):
+class ActivityLogs(BaseModel):
     """
     Activity log model
     """
-
+    class Meta:
+        """
+        Activity log model meta class
+        """
+        table_name = "activity_logs"
     rowid = AutoField()
     actor = CharField(max_length=32)
     action = CharField(max_length=32)
@@ -77,11 +86,15 @@ class activity_logs(BaseModel):
     updated_at = DateTimeField(default=datetime.now())
 
 
-class setter_types(BaseModel):
+class SetterTypes(BaseModel):
     """
     Setter types model
     """
-
+    class Meta:
+        """
+        Setter types model meta class
+        """
+        table_name = "setter_types"
     rowid = AutoField()
     name = CharField(null=False, max_length=16, unique=True)
     description = TextField()
@@ -89,24 +102,34 @@ class setter_types(BaseModel):
     updated_at = DateTimeField(default=datetime.now())
 
 
-class crossword_setters(BaseModel):
+class CrosswordSetters(BaseModel):
     """
     Crossword setters model
     """
-
+    class Meta:
+        """
+        Crossword setters model meta class
+        """
+        table_name = "crossword_setters"
     rowid = AutoField()
     name = CharField(null=False, unique=True, max_length=32)
-    setter_type = ForeignKeyField(setter_types)
+    setter_type = ForeignKeyField(SetterTypes)
     description = TextField()
     created_at = DateTimeField(default=datetime.now())
     updated_at = DateTimeField(default=datetime.now())
 
 
-class solution_types(BaseModel):
+class SolutionTypes(BaseModel):
     """
     Solution types model
     """
 
+    class Meta:
+        """
+        Solution types model meta class
+        """
+        table_name = "solution_types"
+
     rowid = AutoField()
     name = CharField(null=False, unique=True, max_length=32)
     description = TextField()
@@ -114,26 +137,36 @@ class solution_types(BaseModel):
     updated_at = DateTimeField(default=datetime.now())
 
 
-class crossword_solutions(BaseModel):
+class CrosswordSolutions(BaseModel):
     """
     Crossword solutions model
     """
 
+    class Meta:
+        """
+        Crossword solutions model meta class
+        """
+        table_name = "crossword_solutions"
+
     rowid = AutoField()
-    crossword_setter = ForeignKeyField(crossword_setters)
+    crossword_setter = ForeignKeyField(CrosswordSetters)
     clue = CharField(null=False, max_length=96)
     solution = CharField(null=False, max_length=128)
     solution_hint = CharField(null=False, max_length=128)
-    solution_type = ForeignKeyField(solution_types)
+    solution_type = ForeignKeyField(SolutionTypes)
     created_at = DateTimeField(default=datetime.now())
     updated_at = DateTimeField(default=datetime.now())
 
 
-class cue_words(BaseModel):
+class CueWords(BaseModel):
     """
     Cue words model
     """
-
+    class Meta:
+        """
+        Cue words model meta class
+        """
+        table_name = "cue_words"
     rowid = AutoField()
     cue_word = CharField(null=False, max_length=32)
     meaning = CharField(null=False, max_length=128)
@@ -141,11 +174,15 @@ class cue_words(BaseModel):
     updated_at = DateTimeField(default=datetime.now())
 
 
-class users(BaseModel):
+class Users(BaseModel):
     """
     Users model
     """
-
+    class Meta:
+        """
+        Users model meta class
+        """
+        table_name = "users"
     rowid = AutoField()
     username = CharField(null=False, max_length=32, unique=True)
     created_at = DateTimeField(default=datetime.now())

@@ -124,7 +124,7 @@ def add_log(actor, action, item_type, item_id, activity) -> None:
     * item_id - the numeric id of the item under operation
     * activity - details of the content that has been changed
     """
-    log = xwordmodel.activity_logs(
+    log = xwordmodel.ActivityLogs(
         actor=actor,
         action=action,
         item_type=item_type,
@@ -141,9 +141,9 @@ def get_setter_types() -> list:
     Construct an array containing the setter_type rowid and name
     suitable for use in a SELECT form element
     """
-    rs = xwordmodel.setter_types.select(
-        xwordmodel.setter_types.rowid, xwordmodel.setter_types.name
-    ).order_by(fn.Lower(xwordmodel.setter_types.name))
+    rs = xwordmodel.SetterTypes.select(
+        xwordmodel.SetterTypes.rowid, xwordmodel.SetterTypes.name
+    ).order_by(fn.Lower(xwordmodel.SetterTypes.name))
     s_types = []
     for row in rs.dicts():
         s_types.append([row["rowid"], row["name"]])
@@ -155,9 +155,9 @@ def get_crossword_setters() -> list:
     Construct an array containing the crossword setter rowid and name
     suitable for use in a SELECT form element
     """
-    cs = xwordmodel.crossword_setters.select(
-        xwordmodel.crossword_setters.rowid, xwordmodel.crossword_setters.name
-    ).order_by(fn.LOWER(xwordmodel.crossword_setters.name))
+    cs = xwordmodel.CrosswordSetters.select(
+        xwordmodel.CrosswordSetters.rowid, xwordmodel.CrosswordSetters.name
+    ).order_by(fn.LOWER(xwordmodel.CrosswordSetters.name))
     setters = []
     for row in cs.dicts():
         setters.append([row["rowid"], row["name"]])
@@ -169,9 +169,9 @@ def get_solution_types() -> list:
     Construct an array containing the solution_type rowid and name
     suitable for use in a SELECT form element
     """
-    rs = xwordmodel.solution_types.select(
-        xwordmodel.solution_types.rowid, xwordmodel.solution_types.name
-    ).order_by(fn.LOWER(xwordmodel.solution_types.name))
+    rs = xwordmodel.SolutionTypes.select(
+        xwordmodel.SolutionTypes.rowid, xwordmodel.SolutionTypes.name
+    ).order_by(fn.LOWER(xwordmodel.SolutionTypes.name))
     s_types = []
     for row in rs.dicts():
         s_types.append([row["rowid"], row["name"]])

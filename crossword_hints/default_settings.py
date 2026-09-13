@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+"""
+Default setting for the application
+"""
 import os
 
 DATABASE = "crossword_hints.db"

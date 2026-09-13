@@ -6,9 +6,9 @@ C  R  O  S  S  W  O  R  D      H  I  N  T  S
 from flask import request, flash, render_template
 from peewee import JOIN, fn
 from crossword_hints.models.crossword_hints import (
-    crossword_setters,
-    solution_types,
-    crossword_solutions,
+    CrosswordSetters,
+    SolutionTypes,
+    CrosswordSolutions,
 )
 from crossword_hints import application
 from crossword_hints.views.crossword_hints import sanitize_input
@@ -38,27 +38,27 @@ def crossword_hints_index():
         )
 
     clueset = (
-        crossword_setters.select(
-            crossword_solutions.rowid.alias("csid"),
-            crossword_solutions.solution,
-            crossword_solutions.clue,
-            crossword_solutions.solution_hint.alias("hint"),
-            solution_types.name.alias("soltype"),
-            solution_types.description.alias("soltypedesc"),
-            crossword_setters.name.alias("setter"),
+        CrosswordSetters.select(
+            CrosswordSolutions.rowid.alias("csid"),
+            CrosswordSolutions.solution,
+            CrosswordSolutions.clue,
+            CrosswordSolutions.solution_hint.alias("hint"),
+            SolutionTypes.name.alias("soltype"),
+            SolutionTypes.description.alias("soltypedesc"),
+            CrosswordSetters.name.alias("setter"),
         )
         .join(
-            crossword_solutions,
+            CrosswordSolutions,
             JOIN.INNER,
-            on=(crossword_setters.rowid == crossword_solutions.crossword_setter),
+            on=(CrosswordSetters.rowid == CrosswordSolutions.crossword_setter),
         )
         .join(
-            solution_types,
+            SolutionTypes,
             JOIN.INNER,
-            on=(crossword_solutions.solution_type == solution_types.rowid),
+            on=(CrosswordSolutions.solution_type == SolutionTypes.rowid),
         )
-        .where(crossword_solutions.clue.contains(format(fdata["cue_word"])))
-        .order_by(fn.Lower(crossword_solutions.solution))
+        .where(CrosswordSolutions.clue.contains(format(fdata["cue_word"])))
+        .order_by(fn.Lower(CrosswordSolutions.solution))
         .dicts()
     )
     return render_template(
